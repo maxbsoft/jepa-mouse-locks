@@ -1,0 +1,5 @@
+arcengine==0.9.3
+numpy>=2.0
+torch>=2.4
+pytest
+huggingface_hub

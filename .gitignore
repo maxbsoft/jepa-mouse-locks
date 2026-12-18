@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.DS_Store
+models/*.pt
+runs/
+mouse_locks/data/
+mouse_locks/recordings/

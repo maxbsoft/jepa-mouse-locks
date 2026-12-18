@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Mouse Thinks</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Unbounded:wght@500;700&display=swap">
+<style>
+/* Layout: live inference lab. Left: the real world. Right: what the mouse imagines with its JEPA right now. Controls under. */
+:root {
+  --bg: #eef1f5; --surface: #ffffff; --ink: #141c26; --muted: #5a6779; --line: #d6dce5;
+  --accent: #2f55d4; --accent-soft: #e3e9fb; --bad: #d4492f; --good: #23885a; --warn: #b7791f;
+  --wall: #2a3442; --floor: #f7f8fa; --cheese: #e8b62c; --mouse: #5a6779; --trail: #2f55d4; --imag: #8b46c9;
+  --c0: #d4492f; --c1: #23885a; --c2: #2f6fd4; --c3: #c28a12;
+  --font-display: "Unbounded", "IBM Plex Sans", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --radius: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0d1218; --surface: #141b24; --ink: #e4e9f0; --muted: #91a0b3; --line: #26313e;
+    --accent: #84a2ff; --accent-soft: #1c2741; --bad: #ff7a5e; --good: #4fcb8c; --warn: #e8b04a;
+    --wall: #4a5869; --floor: #10161d; --cheese: #f5c842; --mouse: #c5ccd8; --trail: #84a2ff; --imag: #c58cff;
+    --c0: #ff7a5e; --c1: #4fcb8c; --c2: #6f9dff; --c3: #f0b93a;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0d1218; --surface: #141b24; --ink: #e4e9f0; --muted: #91a0b3; --line: #26313e;
+  --accent: #84a2ff; --accent-soft: #1c2741; --bad: #ff7a5e; --good: #4fcb8c; --warn: #e8b04a;
+  --wall: #4a5869; --floor: #10161d; --cheese: #f5c842; --mouse: #c5ccd8; --trail: #84a2ff; --imag: #c58cff;
+  --c0: #ff7a5e; --c1: #4fcb8c; --c2: #6f9dff; --c3: #f0b93a;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 64px;
+}
+.wrap { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+h1, h2, h3 { text-wrap: balance; margin: 0; }
+h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(26px, 4vw, 40px); line-height: 1.12; }
+h3 { font-size: 16px; font-weight: 600; }
+p { margin: 0; max-width: 72ch; }
+.eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+header { display: flex; flex-direction: column; gap: 12px; }
+.muted { color: var(--muted); }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 860px) { .stage { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.panel.head { border-color: var(--imag); }
+.head h3 { color: var(--imag); }
+canvas { display: block; width: 100%; aspect-ratio: 1 / 1; border-radius: 6px; }
+.minis { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.mini { display: flex; flex-direction: column; gap: 6px; }
+.mini span { font-size: 12.5px; color: var(--muted); }
+.controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 24px; }
+@media (max-width: 860px) { .controls { grid-template-columns: minmax(0, 1fr); } }
+.ctl { display: flex; flex-direction: column; gap: 8px; }
+.lbl { font-size: 13px; font-weight: 600; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.seg button, .btn { font: inherit; font-size: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); padding: 7px 12px; border-radius: 8px; cursor: pointer; }
+.seg button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--surface); font-weight: 600; }
+.btn:disabled, .seg button:disabled { opacity: 0.45; cursor: progress; }
+.seg button:focus-visible, .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.now { border-left: 3px solid var(--imag); padding: 6px 0 6px 12px; font-size: 15px; min-height: 3.4em; }
+.now.ok { border-color: var(--good); } .now.fail { border-color: var(--bad); }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.stat { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.stat b { display: block; font-family: var(--font-mono); font-size: 20px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.stat span { font-size: 12px; color: var(--muted); }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.plan { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 14px; min-height: 30px; }
+.plan .st { border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; background: var(--bg); }
+.plan .st.cur { border-color: var(--imag); color: var(--imag); font-weight: 600; }
+.plan .ar { color: var(--muted); }
+#loading { font-family: var(--font-mono); font-size: 13px; color: var(--muted); }
+</style>
+</head><body>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">EXP-0003 · live JEPA inference · PyTorch on your machine</div>
+    <h1>The Mouse Thinks</h1>
+    <p>Left: a brand-new level, the real world. Right: what the mouse <b>imagines</b> with its JEPA right now. The encoder ("eyes") turns the picture into a thought; the predictor ("imagination") rolls the thought forward. Nobody told it how buttons and doors work: it only knows what it learned from random walks. The network runs on a local server on this Mac (the same code as in the exam); the browser only draws.</p>
+    <div id="loading">Connecting to the server…</div>
+  </header>
+
+  <div class="stage">
+    <div class="panel">
+      <h3>World</h3>
+      <canvas id="world" width="520" height="520" aria-label="Real level"></canvas>
+      <div class="legend">
+        <span><i class="dot" style="background:var(--c0)"></i>door / button</span>
+        <span><i class="dot" style="background:var(--cheese)"></i>cheese</span>
+        <span><i class="dot" style="background:var(--trail)"></i>path walked</span>
+      </div>
+    </div>
+    <div class="panel head">
+      <h3>Inside the mouse's head</h3>
+      <canvas id="mind" width="520" height="520" aria-label="Imagination"></canvas>
+      <div class="legend" id="mindlegend"></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="controls">
+      <div class="ctl"><span class="lbl">How to think</span><div class="seg" id="brains"></div></div>
+      <div class="ctl"><span class="lbl">New level: number of doors</span><div class="seg" id="depths"></div></div>
+      <div class="ctl"><span class="lbl">Actions</span><div class="row">
+        <button class="btn primary" id="think">Think and step</button>
+        <button class="btn" id="run">Go to the cheese</button>
+        <button class="btn" id="newlvl">New level</button>
+      </div></div>
+    </div>
+    <div class="now" id="now">Press "Think and step".</div>
+    <div class="plan" id="plan"></div>
+    <div class="stats">
+      <div class="stat"><b id="sImag">0</b><span>imagined steps (JEPA predictions) in the last thought</span></div>
+      <div class="stat"><b id="sTotal">0</b><span>total this run</span></div>
+      <div class="stat"><b id="sSteps">0</b><span>real steps</span></div>
+    </div>
+  </div>
+
+  <div class="panel" id="decodedPanel" hidden>
+    <h3>Decoding the thought</h3>
+    <p class="muted" style="font-size:14px">A separate small "translator" network learns to turn a thought back into a picture. Planning never uses it; it only shows people what is inside the thought. Left: the thought about the world now. Right: the imagined world at the end of the plan. If the mouse is about to press a button, the door is already open there.</p>
+    <div class="minis">
+      <div class="mini"><canvas id="decNow" width="260" height="260"></canvas><span>thought now → picture</span></div>
+      <div class="mini"><canvas id="decEnd" width="260" height="260"></canvas><span>thought at the end of the plan → picture</span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const T = 13, NC = 4, NCH = 11, CH_WALL = 0, CH_AGENT = 1, CH_CHEESE = 2, CH_DOOR = 3, CH_BTN = 7;
+const MOVES = [[-1, 0], [1, 0], [0, -1], [0, 1]], ARROW = ["↑", "↓", "←", "→"];
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const $ = id => document.getElementById(id);
+const BRAINS = [{ key: "flat_bfs", name: "Search in imagination" }, { key: "hier", name: "Two levels" }, { key: "flat_cem", name: "Guessing (CEM)" }];
+let brain = "flat_bfs", depth = 1, S = null, busy = false, stopFlag = false;
+let lv, pos, opened, trail, mind = { nodes: [], path: [] }, decNow = null, decEnd = null;
+async function api(path, body) {
+  const r = await fetch(path, { method: body ? "POST" : "GET", headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json(); if (j.error) throw new Error(j.error); return j;
+}
+function plural(n, a, b, c) { const m = n % 10, h = n % 100; return m === 1 && h !== 11 ? a : m >= 2 && m <= 4 && (h < 10 || h >= 20) ? b : c; }
+function apply(st) {
+  S = st; lv = st.level; pos = st.pos; opened = st.opened; trail = st.trail;
+  const m = st.mind || {};
+  mind = { kind: m.kind === "flat_bfs" ? "bfs" : m.kind === "flat_cem" ? "cem" : m.kind, nodes: (m.nodes || []).map(([tile, d]) => ({ tile, depth: d })), path: m.path || [], strat: m.strat, tiles: m.cem };
+  decNow = st.dec_now ? flat(st.dec_now) : null; decEnd = st.dec_end ? flat(st.dec_end) : null;
+  $("sImag").textContent = (m.calls || 0).toLocaleString("ru-RU"); $("sTotal").textContent = st.total.toLocaleString("ru-RU"); $("sSteps").textContent = st.steps;
+  narrate(st); draw();
+}
+function flat(ch) { const a = new Float32Array(T * T * NCH); for (let k = 0; k < NCH; k++) for (let r = 0; r < T; r++) for (let c = 0; c < T; c++) a[(r * T + c) * NCH + k] = ch[k][r][c]; return a; }
+function narrate(st) {
+  const now = $("now"), m = st.mind || {};
+  if (st.at_cheese) { now.className = "now ok"; now.innerHTML = `<b>Cheese!</b> ${st.steps} steps (shortest path ${st.opt}). Imagined ${st.total.toLocaleString("en-US")} steps in total.`; return; }
+  if (st.steps >= st.limit) { now.className = "now fail"; now.innerHTML = `<b>Did not make it</b> within ${st.limit} steps.`; return; }
+  now.className = "now";
+  if (st.msg) { now.textContent = st.msg + " Press \"Think and step\" or \"Go to the cheese\"."; return; }
+  const a = ARROW[st.action];
+  if (!st.thought) { now.innerHTML = `Following the plan: ${a}. The world matched the expectation, no need to think again.`; return; }
+  const ms = `${m.ms} ms`, n = (m.calls || 0).toLocaleString("en-US");
+  if (m.kind === "flat_bfs" && m.partial) now.innerHTML = `<b>Ran out of time</b> after ${ms} (limit 1.5 s): imagined ${n} steps, no path to the cheese yet. Heading to the imagined place closest to the cheese, will think again. Stepping ${a}.`;
+  else if (m.kind === "flat_bfs") now.innerHTML = m.found ? `<b>Thought</b> for ${ms}: imagined ${n} steps and found a path to the cheese in its head. Stepping ${a}.` : `<b>Thought</b> for ${ms}: imagined ${n} steps, no path found. Random step ${a}.`;
+  else if (m.kind === "flat_cem") now.innerHTML = `<b>Guessed</b> for ${ms}: ${n} imagined steps, picked the chain closest to the thought "I am on the cheese". Stepping ${a}.`;
+  else now.innerHTML = m.found ? `<b>Strategy</b> in ${ms}: ${m.strat.length} jump${m.strat.length === 1 ? "" : "s"} to the cheese. <b>Tactics</b>: walking step by step to the first point. Stepping ${a}.` : `<b>Strategy</b> found no chain of jumps. Random step ${a}.`;
+}
+function ui() {
+  const seg = (host, items, cur, on) => { host.innerHTML = ""; for (const it of items) { const b = document.createElement("button"); b.type = "button"; b.textContent = it.name; b.setAttribute("aria-pressed", String(it.key === cur)); b.disabled = busy; b.onclick = () => on(it.key); host.appendChild(b); } };
+  seg($("brains"), BRAINS, brain, k => { brain = k; ui(); });
+  seg($("depths"), [0, 1, 2, 3].map(d => ({ key: d, name: String(d) })), depth, d => { depth = d; ui(); newLevel(); });
+  $("think").disabled = busy; $("newlvl").disabled = busy;
+  $("run").textContent = busy ? "Stop" : "Go to the cheese";
+}
+async function newLevel() { apply(await api("/api/new", { depth, seed: Math.floor(Math.random() * 1e6) })); }
+async function stepOnce() {
+  const t0 = performance.now(), tick = setInterval(() => { $("now").className = "now"; $("now").innerHTML = `<b>Thinking…</b> ${((performance.now() - t0) / 1000).toFixed(1)} s. More doors means more options to imagine.`; }, 300);
+  try { const st = await api("/api/step", { brain }); apply(st); return !st.at_cheese && st.steps < st.limit && !st.msg; } finally { clearInterval(tick); }
+}
+function drawLevel(ctx, size, L, op, faint) {
+  const c = size / T; ctx.clearRect(0, 0, size, size);
+  for (let r = 0; r < T; r++) for (let q = 0; q < T; q++) { ctx.fillStyle = L.wall[r][q] ? css("--wall") : css("--floor"); ctx.fillRect(q * c, r * c, c + 0.5, c + 0.5); }
+  ctx.globalAlpha = faint ? 0.55 : 1;
+  for (let r = 0; r < T; r++) for (let q = 0; q < T; q++) {
+    const d = L.door[r][q], b = L.btn[r][q];
+    if (d >= 0) { if (!op[d]) { ctx.fillStyle = css(`--c${d}`); ctx.fillRect(q * c + 2, r * c + 2, c - 4, c - 4); } else { ctx.strokeStyle = css(`--c${d}`); ctx.setLineDash([4, 4]); ctx.lineWidth = 2; ctx.strokeRect(q * c + 4, r * c + 4, c - 8, c - 8); ctx.setLineDash([]); } }
+    if (b >= 0) { ctx.beginPath(); ctx.arc(q * c + c / 2, r * c + c / 2, c * 0.28, 0, 7); ctx.lineWidth = 4; ctx.strokeStyle = css(`--c${b}`); ctx.stroke(); if (op[b]) { ctx.fillStyle = css(`--c${b}`); ctx.fill(); } }
+  }
+  const [cr, cq] = L.cheese; ctx.fillStyle = css("--cheese");
+  ctx.beginPath(); ctx.moveTo(cq * c + c * 0.18, cr * c + c * 0.78); ctx.lineTo(cq * c + c * 0.82, cr * c + c * 0.78); ctx.lineTo(cq * c + c * 0.82, cr * c + c * 0.3); ctx.closePath(); ctx.fill();
+  ctx.globalAlpha = 1;
+}
+function drawMouse(ctx, c, p, color) { const [r, q] = p; ctx.fillStyle = color; ctx.beginPath(); ctx.arc(q * c + c / 2, r * c + c / 2, c * 0.3, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(q * c + c * 0.32, r * c + c * 0.28, c * 0.12, 0, 7); ctx.arc(q * c + c * 0.68, r * c + c * 0.28, c * 0.12, 0, 7); ctx.fill(); }
+function drawPath(ctx, c, from, acts, color, width, dash) {
+  let [r, q] = from; ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineJoin = ctx.lineCap = "round"; ctx.setLineDash(dash || []);
+  ctx.beginPath(); ctx.moveTo(q * c + c / 2, r * c + c / 2); for (const a of acts) { r += MOVES[a][0]; q += MOVES[a][1]; ctx.lineTo(q * c + c / 2, r * c + c / 2); } ctx.stroke(); ctx.setLineDash([]);
+}
+function draw() {
+  const w = $("world"), ctx = w.getContext("2d"), S = w.width, c = S / T;
+  drawLevel(ctx, S, lv, opened, false);
+  ctx.strokeStyle = css("--trail"); ctx.globalAlpha = 0.45; ctx.lineWidth = c * 0.16; ctx.lineJoin = ctx.lineCap = "round";
+  ctx.beginPath(); trail.forEach(([r, q], i) => { const X = q * c + c / 2, Y = r * c + c / 2; i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }); ctx.stroke(); ctx.globalAlpha = 1;
+  drawMouse(ctx, c, pos, css("--mouse"));
+  // mind
+  const m = $("mind"), mc = m.getContext("2d"); drawLevel(mc, S, lv, opened, true);
+  const imag = css("--imag"); const counts = {};
+  for (const n of mind.nodes) counts[n.tile] = (counts[n.tile] || 0) + 1;
+  for (const [t, k] of Object.entries(counts)) { const r = Math.floor(t / T), q = t % T; mc.fillStyle = imag; mc.globalAlpha = Math.min(0.85, 0.18 + 0.14 * k); mc.beginPath(); mc.arc(q * c + c / 2, r * c + c / 2, c * 0.22, 0, 7); mc.fill(); }
+  mc.globalAlpha = 1;
+  if (mind.kind === "cem" && mind.tiles) { mc.strokeStyle = imag; mc.lineWidth = 3; mc.setLineDash([6, 5]); mc.beginPath(); mind.tiles.forEach((t, i) => { const X = (t % T) * c + c / 2, Y = Math.floor(t / T) * c + c / 2; i ? mc.lineTo(X, Y) : mc.moveTo(X, Y); }); mc.stroke(); mc.setLineDash([]); }
+  if (mind.path && mind.path.length) drawPath(mc, c, pos, mind.path, imag, c * 0.14);
+  if (mind.strat && mind.strat.length) {
+    let prev = pos; mc.strokeStyle = imag; mc.lineWidth = 2.5; mc.setLineDash([3, 6]);
+    mind.strat.forEach((t, i) => { const r = Math.floor(t / T), q = t % T; mc.beginPath(); mc.moveTo(prev[1] * c + c / 2, prev[0] * c + c / 2); mc.lineTo(q * c + c / 2, r * c + c / 2); mc.stroke(); prev = [r, q]; });
+    mc.setLineDash([]);
+    mind.strat.forEach((t, i) => { const r = Math.floor(t / T), q = t % T; mc.fillStyle = css("--surface"); mc.strokeStyle = imag; mc.lineWidth = 2.5; mc.beginPath(); mc.arc(q * c + c / 2, r * c + c / 2, c * 0.34, 0, 7); mc.fill(); mc.stroke(); mc.fillStyle = imag; mc.font = `600 ${Math.round(c * 0.42)}px ${css("--font-mono")}`; mc.textAlign = "center"; mc.textBaseline = "middle"; mc.fillText(String(i + 1), q * c + c / 2, r * c + c / 2 + 1); });
+  }
+  drawMouse(mc, c, pos, css("--mouse"));
+  $("mindlegend").innerHTML = mind.kind === "hier" ? `<span><i class="dot" style="background:var(--imag)"></i>circles 1, 2, 3 = strategy jumps</span><span>line = tactical steps to the first point</span>` :
+    mind.kind === "cem" ? `<span>dashed = best imagined chain (20 steps)</span><span>line = the first 4 steps it will take</span>` :
+    `<span><i class="dot" style="background:var(--imag)"></i>where it went in imagination (brighter = more often)</span><span>line = path found in its head</span>`;
+  // plan chips
+  const pl = $("plan");
+  if (mind.kind === "hier" && mind.strat && mind.strat.length) pl.innerHTML = '<span class="muted">Strategy plan:</span>' + mind.strat.map((t, i) => { const r = Math.floor(t / T), q = t % T, b = lv.btn[r][q], name = b >= 0 ? `${["red", "green", "blue", "yellow"][b]} button` : (r === lv.cheese[0] && q === lv.cheese[1]) ? "cheese" : lv.door[r][q] >= 0 ? "door" : "passage"; return `${i ? '<span class="ar">→</span>' : ""}<span class="st${i === 0 ? " cur" : ""}">${i + 1}. ${name}</span>`; }).join("");
+  else pl.innerHTML = "";
+  // decoded thoughts
+  if (decNow) { $("decodedPanel").hidden = false; drawDecoded($("decNow"), decNow); drawDecoded($("decEnd"), decEnd); }
+}
+function drawDecoded(cv, d) {
+  const ctx = cv.getContext("2d"), S = cv.width, c = S / T; ctx.clearRect(0, 0, S, S);
+  if (!d) { ctx.fillStyle = css("--bg"); ctx.fillRect(0, 0, S, S); ctx.fillStyle = css("--muted"); ctx.font = `13px ${css("--font-body")}`; ctx.textAlign = "center"; ctx.fillText("no plan yet", S / 2, S / 2); return; }
+  const v = (r, q, ch) => d[(r * T + q) * NCH + ch];
+  const L = { wall: [], door: [], btn: [], cheese: [0, 0] }; let best = -1, bestA = -1, agent = [0, 0];
+  for (let r = 0; r < T; r++) { L.wall.push([]); L.door.push([]); L.btn.push([]); for (let q = 0; q < T; q++) {
+    L.wall[r].push(v(r, q, CH_WALL) > 0.5 ? 1 : 0);
+    let dd = -1, bb = -1; for (let k = 0; k < NC; k++) { if (v(r, q, CH_DOOR + k) > 0.5) dd = k; if (v(r, q, CH_BTN + k) > 0.5) bb = k; } L.door[r].push(dd); L.btn[r].push(bb);
+    if (v(r, q, CH_CHEESE) > best) { best = v(r, q, CH_CHEESE); L.cheese = [r, q]; }
+    if (v(r, q, CH_AGENT) > bestA) { bestA = v(r, q, CH_AGENT); agent = [r, q]; } } }
+  drawLevel(ctx, S, L, [false, false, false, false], false); drawMouse(ctx, c, agent, css("--imag"));
+}
+
+
+$("think").onclick = async () => { if (busy) return; busy = true; ui(); try { await stepOnce(); } catch (e) { $("now").textContent = "Server error: " + e.message; } finally { busy = false; ui(); } };
+$("run").onclick = async () => {
+  if (busy) { stopFlag = true; return; }
+  busy = true; stopFlag = false; ui();
+  try { while (!stopFlag && await stepOnce()) await new Promise(r => setTimeout(r, 120)); } catch (e) { $("now").textContent = "Server error: " + e.message; }
+  finally { busy = false; ui(); }
+};
+$("newlvl").onclick = () => { if (!busy) newLevel(); };
+(async () => {
+  try { const st = await api("/api/state"); $("loading").textContent = `Server connected · "same thought" threshold ${st.delta.toFixed(2)}`; ui(); await newLevel(); }
+  catch (e) { $("loading").textContent = "Server is not responding. Run: python serve_live.py"; }
+})();
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => lv && draw());
+</script>
+</body></html>
